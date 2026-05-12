@@ -1,11 +1,31 @@
+# Maven build output
 target/
+
+# IntelliJ IDEA
 .idea/
 *.iml
 
+# Maven wrapper binary, if generated locally
 .mvn/wrapper/maven-wrapper.jar
 
+# Java build artifacts
+*.class
+*.jar
+*.war
+*.nar
+*.ear
+
+# Logs and temporary files
 *.log
 *.tmp
+hs_err_pid*
+replay_pid*
 
+# Archives
+*.zip
+*.tar.gz
+*.rar
+
+# OS files
 .DS_Store
 Thumbs.db
