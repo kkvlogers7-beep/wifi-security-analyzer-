@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>WiFi Security Analyzer</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body>
+<div class="page-shell">
+    <header class="hero">
+        <div>
+            <span class="eyebrow">Spring Boot · Maven · Defensive Tool</span>
+            <h1>WiFi Security Analyzer</h1>
+            <p>
+                Analyze common Wi‑Fi security settings from a clean dashboard and get a score,
+                risk level, and practical recommendations.
+            </p>
+        </div>
+        <div class="hero-card">
+            <div class="stat-number" th:text="${result != null ? result.securityScore : 82}">82</div>
+            <div class="stat-label">Security Score Preview</div>
+            <p>This project is intended for safe defensive analysis of router and Wi‑Fi settings.</p>
+        </div>
+    </header>
+
+    <main class="grid">
+        <section class="panel form-panel">
+            <h2>Network Assessment Form</h2>
+            <form th:action="@{/analyze}" th:object="${scanRequest}" method="post">
+                <div class="field-grid">
+                    <div class="field">
+                        <label for="ssid">Network Name (SSID)</label>
+                        <input id="ssid" type="text" th:field="*{ssid}" placeholder="Home-WiFi">
+                        <small class="error" th:if="${#fields.hasErrors('ssid')}" th:errors="*{ssid}"></small>
+                    </div>
+
+                    <div class="field">
+                        <label for="encryptionType">Encryption</label>
+                        <select id="encryptionType" th:field="*{encryptionType}">
+                            <option value="WPA3">WPA3</option>
+                            <option value="WPA2">WPA2</option>
+                            <option value="WEP">WEP</option>
+                            <option value="OPEN">OPEN</option>
+                        </select>
+                        <small class="error" th:if="${#fields.hasErrors('encryptionType')}" th:errors="*{encryptionType}"></small>
+                    </div>
+
+                    <div class="field">
+                        <label for="passwordLength">Wi‑Fi Password Length</label>
+                        <input id="passwordLength" type="number" min="0" max="128" th:field="*{passwordLength}">
+                        <small class="error" th:if="${#fields.hasErrors('passwordLength')}" th:errors="*{passwordLength}"></small>
+                    </div>
+
+                    <div class="field">
+                        <label for="connectedDevices">Connected Devices</label>
+                        <input id="connectedDevices" type="number" min="0" max="500" th:field="*{connectedDevices}">
+                        <small class="error" th:if="${#fields.hasErrors('connectedDevices')}" th:errors="*{connectedDevices}"></small>
+                    </div>
+
+                    <div class="field">
+                        <label for="firmwareAgeMonths">Firmware Age (Months)</label>
+                        <input id="firmwareAgeMonths" type="number" min="0" max="120" th:field="*{firmwareAgeMonths}">
+                        <small class="error" th:if="${#fields.hasErrors('firmwareAgeMonths')}" th:errors="*{firmwareAgeMonths}"></small>
+                    </div>
+                </div>
+
+                <div class="checkbox-grid">
+                    <label class="check-item"><input type="checkbox" th:field="*{defaultRouterPassword}"> Router still uses default admin password</label>
+                    <label class="check-item"><input type="checkbox" th:field="*{wpsEnabled}"> WPS enabled</label>
+                    <label class="check-item"><input type="checkbox" th:field="*{hiddenNetwork}"> Hidden SSID enabled</label>
+                    <label class="check-item"><input type="checkbox" th:field="*{guestNetworkEnabled}"> Guest network enabled</label>
+                    <label class="check-item"><input type="checkbox" th:field="*{firewallEnabled}"> Router firewall enabled</label>
+                </div>
+
+                <div class="actions">
+                    <button type="submit">Analyze Network</button>
+                </div>
+            </form>
+        </section>
+
+        <section class="panel result-panel" th:if="${result != null}">
+            <div class="result-top">
+                <div>
+                    <h2>Analysis Result</h2>
+                    <p th:text="${result.summary}"></p>
+                </div>
+                <div class="score-badge" th:text="${result.securityScore + '/100'}">75/100</div>
+            </div>
+
+            <div class="risk-pill" th:text="${'Risk Level: ' + result.riskLevel}"></div>
+
+            <div class="columns">
+                <div>
+                    <h3>Strengths</h3>
+                    <ul>
+                        <li th:each="item : ${result.strengths}" th:text="${item}"></li>
+                    </ul>
+                </div>
+
+                <div>
+                    <h3>Risks</h3>
+                    <ul>
+                        <li th:each="item : ${result.risks}" th:text="${item}"></li>
+                    </ul>
+                </div>
+            </div>
+
+            <div>
+                <h3>Recommended Actions</h3>
+                <div class="recommendation-list">
+                    <article class="recommendation" th:each="rec : ${result.recommendations}">
+                        <div class="priority" th:text="${rec.priority}"></div>
+                        <div>
+                            <h4 th:text="${rec.title}"></h4>
+                            <p th:text="${rec.details}"></p>
+                        </div>
+                    </article>
+                </div>
+            </div>
+        </section>
+
+        <section class="panel api-panel">
+            <h2>REST API Example</h2>
+            <pre>{
+  "ssid": "OfficeNet",
+  "encryptionType": "WPA3",
+  "passwordLength": 16,
+  "defaultRouterPassword": false,
+  "wpsEnabled": false,
+  "hiddenNetwork": false,
+  "guestNetworkEnabled": true,
+  "firewallEnabled": true,
+  "connectedDevices": 12,
+  "firmwareAgeMonths": 2
+}</pre>
+            <p>POST this JSON to <code>/api/wifi/analyze</code>.</p>
+        </section>
+
+        <section class="panel device-panel">
+            <h2>Camera Permission Check</h2>
+            <div class="camera-preview">
+                <video id="cameraPreview" autoplay playsinline muted></video>
+                <div id="cameraPlaceholder">Camera preview appears after permission is granted.</div>
+            </div>
+            <div class="tool-actions">
+                <button id="requestCameraButton" type="button">Allow Camera</button>
+                <button id="stopCameraButton" type="button" class="secondary-button" disabled>Stop Camera</button>
+            </div>
+            <p id="cameraStatus" class="status-text">Camera access is off.</p>
+        </section>
+
+        <section class="panel device-panel">
+            <h2>Key Detection Test</h2>
+            <div class="key-display" id="keyDisplay">Inactive</div>
+            <div class="key-details">
+                <span>Key: <strong id="keyValue">-</strong></span>
+                <span>Code: <strong id="keyCode">-</strong></span>
+            </div>
+            <div class="tool-actions">
+                <button id="startKeyDetectionButton" type="button">Start Detection</button>
+                <button id="stopKeyDetectionButton" type="button" class="secondary-button" disabled>Stop Detection</button>
+            </div>
+            <p id="keyStatus" class="status-text">Key detection is off and does not save or send keys.</p>
+        </section>
+    </main>
+</div>
+<script>
+    const cameraPreview = document.getElementById('cameraPreview');
+    const cameraPlaceholder = document.getElementById('cameraPlaceholder');
+    const cameraStatus = document.getElementById('cameraStatus');
+    const requestCameraButton = document.getElementById('requestCameraButton');
+    const stopCameraButton = document.getElementById('stopCameraButton');
+    let cameraStream;
+
+    requestCameraButton.addEventListener('click', async () => {
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+            cameraStatus.textContent = 'Camera access is not supported by this browser.';
+            return;
+        }
+
+        try {
+            cameraStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+            cameraPreview.srcObject = cameraStream;
+            cameraPreview.classList.add('active');
+            cameraPlaceholder.classList.add('hidden');
+            requestCameraButton.disabled = true;
+            stopCameraButton.disabled = false;
+            cameraStatus.textContent = 'Camera permission granted. Preview is local to this page.';
+        } catch (error) {
+            cameraStatus.textContent = 'Camera permission was denied or no camera is available.';
+        }
+    });
+
+    stopCameraButton.addEventListener('click', () => {
+        if (cameraStream) {
+            cameraStream.getTracks().forEach(track => track.stop());
+        }
+        cameraPreview.srcObject = null;
+        cameraPreview.classList.remove('active');
+        cameraPlaceholder.classList.remove('hidden');
+        requestCameraButton.disabled = false;
+        stopCameraButton.disabled = true;
+        cameraStatus.textContent = 'Camera access is off.';
+    });
+
+    const keyDisplay = document.getElementById('keyDisplay');
+    const keyValue = document.getElementById('keyValue');
+    const keyCode = document.getElementById('keyCode');
+    const keyStatus = document.getElementById('keyStatus');
+    const startKeyDetectionButton = document.getElementById('startKeyDetectionButton');
+    const stopKeyDetectionButton = document.getElementById('stopKeyDetectionButton');
+    let keyDetectionActive = false;
+
+    function updateKeyDisplay(event) {
+        if (!keyDetectionActive) {
+            return;
+        }
+
+        const label = event.key === ' ' ? 'Space' : event.key;
+        keyDisplay.textContent = label;
+        keyValue.textContent = label;
+        keyCode.textContent = event.code;
+        keyStatus.textContent = 'Last key detected locally in the browser.';
+    }
+
+    startKeyDetectionButton.addEventListener('click', () => {
+        keyDetectionActive = true;
+        keyDisplay.textContent = 'Listening';
+        keyValue.textContent = '-';
+        keyCode.textContent = '-';
+        keyStatus.textContent = 'Press any key while this page is open.';
+        startKeyDetectionButton.disabled = true;
+        stopKeyDetectionButton.disabled = false;
+    });
+
+    stopKeyDetectionButton.addEventListener('click', () => {
+        keyDetectionActive = false;
+        keyDisplay.textContent = 'Inactive';
+        keyValue.textContent = '-';
+        keyCode.textContent = '-';
+        keyStatus.textContent = 'Key detection is off and does not save or send keys.';
+        startKeyDetectionButton.disabled = false;
+        stopKeyDetectionButton.disabled = true;
+    });
+
+    window.addEventListener('keydown', updateKeyDisplay);
+</script>
+</body>
+</html>
